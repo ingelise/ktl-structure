@@ -1,0 +1,697 @@
+<title>rsn: AI Reasoning Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
+<style>
+/* ── tokens ───────────────────────────────────── */
+:root {
+  --bg:      #f0f3f8;
+  --sf:      #ffffff;
+  --s2:      #e6eaf4;
+  --bd:      #c8d0e0;
+  --fg:      #1a2030;
+  --fgm:     #5a6478;
+  --acc:     #c87800;
+  --uc:  #2563eb; --ev:  #059669; --ri:  #d97706;
+  --mc:  #7c3aed; --sa:  #ea580c; --dec: #16a34a;
+  --t-hc: #16a34a; --t-ac: #0891b2; --t-uv: #ca8a04;
+  --t-dr: #7c3aed; --t-dep: #dc2626;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#0d1117; --sf:#161b22; --s2:#1c2128; --bd:#30363d;
+    --fg:#e6edf3; --fgm:#8b949e; --acc:#f0b429;
+    --uc:#58a6ff; --ev:#3fb950; --ri:#e3b341;
+    --mc:#d2a8ff; --sa:#f0883e; --dec:#56d364;
+    --t-hc:#3fb950; --t-ac:#39c5dd; --t-uv:#e3b341;
+    --t-dr:#d2a8ff; --t-dep:#f85149;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#0d1117; --sf:#161b22; --s2:#1c2128; --bd:#30363d;
+  --fg:#e6edf3; --fgm:#8b949e; --acc:#f0b429;
+  --uc:#58a6ff; --ev:#3fb950; --ri:#e3b341;
+  --mc:#d2a8ff; --sa:#f0883e; --dec:#56d364;
+  --t-hc:#3fb950; --t-ac:#39c5dd; --t-uv:#e3b341;
+  --t-dr:#d2a8ff; --t-dep:#f85149;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--fg);font-size:16px;line-height:1.6}
+h1,h2,h3{font-family:'IBM Plex Mono',monospace;line-height:1.2;text-wrap:balance}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+/* ── layout ───────────────────────────────────── */
+.slide{
+  min-height:100svh;
+  padding:4rem max(1.5rem,calc(50% - 38rem));
+  display:flex;flex-direction:column;justify-content:center;gap:2rem;
+  border-top:1px solid var(--bd);
+}
+.slide:first-child{border-top:none}
+.sn{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--fgm);margin-bottom:-.75rem}
+.sl{font-size:.72rem;font-family:'IBM Plex Mono',monospace;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--acc);margin-bottom:.25rem}
+.slide-title{font-size:clamp(1.5rem,4vw,2.25rem);font-weight:600}
+.slide-sub{font-size:1rem;color:var(--fgm);max-width:48rem;font-weight:300}
+
+/* ── hero ─────────────────────────────────────── */
+.hero{background:var(--sf);gap:2.25rem}
+.hero-title{font-size:clamp(2.75rem,8vw,5.5rem);font-weight:600;letter-spacing:-.025em;line-height:1.03}
+.hero-title em{color:var(--acc);font-style:normal}
+.hero-sub{font-size:clamp(1rem,2.5vw,1.3rem);color:var(--fgm);font-weight:300;max-width:44rem}
+.stats{display:flex;gap:2rem;flex-wrap:wrap}
+.stat-n{font-family:'IBM Plex Mono',monospace;font-size:2.5rem;font-weight:600;color:var(--acc);line-height:1}
+.stat-l{font-size:.75rem;color:var(--fgm);text-transform:uppercase;letter-spacing:.08em}
+.tags{display:flex;gap:.5rem;flex-wrap:wrap}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:.72rem;border:1px solid var(--bd);
+     color:var(--fgm);padding:.2rem .55rem;border-radius:3px;white-space:nowrap}
+
+/* ── 3-col grid ───────────────────────────────── */
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem}
+@media(max-width:640px){.g3{grid-template-columns:1fr}}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:1.5rem}
+.card-icon{font-size:1.75rem;line-height:1;margin-bottom:.75rem}
+.card-head{font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:600;margin-bottom:.4rem}
+.card-body{font-size:.875rem;color:var(--fgm)}
+.pullquote{border-left:3px solid var(--acc);padding:.75rem 1.25rem;background:var(--sf);
+           font-size:1rem;font-style:italic;color:var(--fgm);border-radius:0 6px 6px 0}
+
+/* ── type / trust badges ──────────────────────── */
+.tb{font-family:'IBM Plex Mono',monospace;font-size:.67rem;font-weight:600;
+    padding:.15rem .45rem;border-radius:3px;text-transform:uppercase;letter-spacing:.05em;
+    color:#fff;white-space:nowrap}
+.tb-uc{background:var(--uc)} .tb-ev{background:var(--ev)} .tb-ri{background:var(--ri)}
+.tb-mc{background:var(--mc)} .tb-sa{background:var(--sa)} .tb-dec{background:var(--dec)}
+.trust{font-family:'IBM Plex Mono',monospace;font-size:.67rem;padding:.15rem .45rem;
+       border-radius:3px;color:#fff;white-space:nowrap}
+.t-hc{background:var(--t-hc)} .t-ac{background:var(--t-ac)} .t-uv{background:var(--t-uv)}
+.t-dr{background:var(--t-dr)} .t-dep{background:var(--t-dep)}
+
+/* ── example split ────────────────────────────── */
+.split2{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start}
+@media(max-width:640px){.split2{grid-template-columns:1fr}}
+.sq{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:1.1rem;
+    display:flex;flex-direction:column;gap:.35rem}
+.sq-lbl{font-size:.67rem;font-family:'IBM Plex Mono',monospace;letter-spacing:.1em;
+        text-transform:uppercase;color:var(--fgm)}
+.sq-txt{font-size:.9rem;font-weight:500}
+.concept-card{background:var(--sf);border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.cc-head{padding:.65rem 1rem;border-bottom:1px solid var(--bd);display:flex;
+         align-items:center;gap:.5rem;flex-wrap:wrap}
+.cc-body{padding:1rem;display:flex;flex-direction:column;gap:.55rem}
+.cc-title{font-size:.9rem;font-weight:500}
+.cc-ans{font-size:.8rem;color:var(--fgm)}
+.cc-field{display:flex;gap:.5rem;font-size:.78rem;align-items:baseline;flex-wrap:wrap}
+.cc-key{font-family:'IBM Plex Mono',monospace;color:var(--fgm);min-width:5.5rem;flex-shrink:0}
+.chain{display:flex;gap:.25rem;flex-wrap:wrap;align-items:center}
+.cn{font-family:'IBM Plex Mono',monospace;font-size:.67rem;border:1px solid var(--bd);
+    border-radius:3px;padding:.1rem .4rem}
+.ca{color:var(--fgm);font-size:.75rem}
+
+/* ── architecture ─────────────────────────────── */
+.arch-cols{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media(max-width:600px){.arch-cols{grid-template-columns:1fr}}
+.arch-lane{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:1.5rem}
+.arch-lbl{font-family:'IBM Plex Mono',monospace;font-size:.72rem;font-weight:600;
+          letter-spacing:.08em;text-transform:uppercase;color:var(--fgm);margin-bottom:1.25rem}
+.arch-pipe{display:flex;flex-direction:column;align-items:center;gap:0}
+.abox{background:var(--s2);border:1px solid var(--bd);border-radius:5px;padding:.55rem 1rem;
+      font-family:'IBM Plex Mono',monospace;font-size:.8rem;text-align:center;width:100%}
+.abox.hl{border-color:var(--acc);color:var(--acc)}
+.abox.pass{border-color:var(--ev);color:var(--ev);font-weight:600}
+.abox.fail{border-color:var(--t-dep);color:var(--t-dep)}
+.aarr{color:var(--fgm);font-size:1.1rem;padding:.2rem 0;text-align:center}
+.arch-note{font-size:.78rem;color:var(--fgm);text-align:center;margin-top:.75rem}
+
+/* ── SVG concept graph ────────────────────────── */
+.graph-wrap{background:var(--sf);border:1px solid var(--bd);border-radius:8px;
+            padding:1.25rem;overflow-x:auto}
+.graph-wrap svg{width:100%;max-width:760px;display:block;margin:0 auto}
+.n-uc {fill:color-mix(in srgb,var(--uc) 14%,transparent);stroke:var(--uc);stroke-width:1.5}
+.n-ev {fill:color-mix(in srgb,var(--ev) 14%,transparent);stroke:var(--ev);stroke-width:1.5}
+.n-ri {fill:color-mix(in srgb,var(--ri) 14%,transparent);stroke:var(--ri);stroke-width:1.5}
+.n-mc {fill:color-mix(in srgb,var(--mc) 14%,transparent);stroke:var(--mc);stroke-width:1.5}
+.n-sa {fill:color-mix(in srgb,var(--sa) 14%,transparent);stroke:var(--sa);stroke-width:1.5}
+.n-dec{fill:color-mix(in srgb,var(--dec)14%,transparent);stroke:var(--dec);stroke-width:1.5}
+.lt-uc {fill:var(--uc)} .lt-ev{fill:var(--ev)} .lt-ri{fill:var(--ri)}
+.lt-mc {fill:var(--mc)} .lt-sa{fill:var(--sa)} .lt-dec{fill:var(--dec)}
+.lsub  {fill:var(--fg)}
+.edge  {stroke:var(--fgm);fill:none;stroke-width:1.4}
+.edge-d{stroke:var(--fgm);fill:none;stroke-width:1.4;stroke-dasharray:5 3;opacity:.65}
+.arrh  {fill:var(--fgm)}
+.arrh-d{fill:var(--fgm);opacity:.65}
+.elbl  {fill:var(--fgm);font-size:8px;font-family:'IBM Plex Mono',monospace}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin-top:.75rem;font-size:.78rem}
+.li{display:flex;align-items:center;gap:.35rem;color:var(--fgm)}
+.ld{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* ── KTL ladder ───────────────────────────────── */
+.ktl{display:flex;flex-direction:column;gap:.75rem}
+.rung{display:flex;align-items:center;gap:1.25rem}
+.rbar{height:40px;border-radius:4px;display:flex;align-items:center;padding:0 1rem;
+      font-family:'IBM Plex Mono',monospace;font-size:.83rem;font-weight:600;
+      color:#fff;white-space:nowrap;flex-shrink:0;min-width:11rem}
+.rdesc{display:flex;flex-direction:column;min-width:0}
+.rdesc-main{font-size:.9rem;font-weight:500}
+.rdesc-sub{font-size:.78rem;color:var(--fgm)}
+.rdesc-eg{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--fgm)}
+
+/* ── trust propagation ────────────────────────── */
+.prop{display:flex;align-items:center;gap:0;overflow-x:auto;padding-bottom:.5rem}
+.pnode{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:1rem;
+       min-width:164px;display:flex;flex-direction:column;gap:.35rem;flex-shrink:0}
+.ptype{font-size:.65rem;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;
+       letter-spacing:.05em;color:var(--fgm)}
+.pname{font-size:.85rem;font-weight:500}
+.ptrust{margin-top:.3rem;display:flex;flex-direction:column;gap:.25rem}
+.ptrust-l{font-size:.68rem;color:var(--fgm)}
+.pwarn{font-size:.7rem;color:var(--ri);margin-top:.1rem}
+.parr{flex-shrink:0;display:flex;align-items:center;padding:0 .35rem}
+.parr svg{display:block}
+.prop-note{background:var(--sf);border-left:3px solid var(--acc);padding:.7rem 1.1rem;
+           border-radius:0 6px 6px 0;font-size:.9rem;font-style:italic;color:var(--fgm)}
+
+/* ── gate ─────────────────────────────────────── */
+.gate-flow{display:flex;flex-direction:column;gap:0}
+.gstep{display:flex;gap:1.25rem;padding:1.1rem 0;border-bottom:1px solid var(--bd)}
+.gstep:last-child{border-bottom:none}
+.gnum{font-family:'IBM Plex Mono',monospace;font-size:1.5rem;font-weight:600;
+      color:var(--acc);min-width:2rem;flex-shrink:0;line-height:1;margin-top:.1rem}
+.gco{min-width:0}
+.gco h3{font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:600;margin-bottom:.25rem}
+.gcmd{font-family:'IBM Plex Mono',monospace;font-size:.78rem;background:var(--s2);
+      border:1px solid var(--bd);border-radius:4px;padding:.25rem .65rem;
+      display:inline-block;margin-bottom:.25rem;color:var(--fg)}
+.gnote{font-size:.82rem;color:var(--fgm)}
+
+/* ── apps + status ────────────────────────────── */
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.ac{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:1.25rem}
+.ac h3{font-family:'IBM Plex Mono',monospace;font-size:.85rem;font-weight:600;margin-bottom:.4rem}
+.ac p{font-size:.83rem;color:var(--fgm)}
+.tools{display:flex;flex-direction:column;gap:.45rem}
+.ti{display:flex;gap:.75rem;align-items:baseline;padding:.55rem .75rem;
+    background:var(--sf);border:1px solid var(--bd);border-radius:5px;flex-wrap:wrap}
+.tn{font-family:'IBM Plex Mono',monospace;font-size:.8rem;font-weight:600;
+    color:var(--acc);min-width:13rem;flex-shrink:0}
+.td{font-size:.82rem;color:var(--fgm);min-width:0}
+.next{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.75rem}
+.ni{border-left:2px solid var(--bd);padding:.5rem .75rem;font-size:.82rem;color:var(--fgm)}
+.ni strong{color:var(--fg);display:block;margin-bottom:.15rem}
+</style>
+
+<!-- ── 1 HERO ─────────────────────────────────────── -->
+<section class="slide hero">
+  <div class="sl">rsn spike · v0.2</div>
+  <h1 class="hero-title">Auditable<br><em>AI Reasoning</em></h1>
+  <p class="hero-sub">Machine-readable, trust-graded reasoning bundles for AI governance.
+    When regulators ask "show your work" — typed concepts, linked evidence, verified by humans.</p>
+  <div class="stats">
+    <div><div class="stat-n">18</div><div class="stat-l">Bundle concepts</div></div>
+    <div><div class="stat-n">9</div><div class="stat-l">SHACL rules</div></div>
+    <div><div class="stat-n">5</div><div class="stat-l">Trust levels</div></div>
+    <div><div class="stat-n">6</div><div class="stat-l">CLI tools</div></div>
+  </div>
+  <div class="tags">
+    <span class="tag">LOKF v0.8.0</span>
+    <span class="tag">KTL</span>
+    <span class="tag">AI Atlas Nexus</span>
+    <span class="tag">LinkML</span>
+    <span class="tag">SHACL / pyshacl</span>
+    <span class="tag">JSON-LD / rdflib</span>
+  </div>
+</section>
+
+<!-- ── 2 PROBLEM ──────────────────────────────────── -->
+<section class="slide">
+  <div class="sn">01</div>
+  <h2 class="slide-title">Prose AI risk documentation has gaps for machine governance</h2>
+  <p class="slide-sub">AI risk assessments are commonly written as PDFs, spreadsheets, and review-meeting notes.
+    Three properties that limit their usefulness for automated governance:</p>
+  <div class="g3">
+    <div class="card">
+      <div class="card-icon">✗</div>
+      <div class="card-head">Not validatable</div>
+      <div class="card-body">A machine cannot verify from prose that a required risk was assessed, that an actor pattern was followed, or that a decision rests on accepted evidence.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⌕</div>
+      <div class="card-head">Not queryable</div>
+      <div class="card-body">"Which risks cite hallucination?" requires reading 40 pages. Cross-framework alignment (NIST ↔ OWASP ↔ IBM) means manual spreadsheet maintenance rather than a SPARQL query.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⟳</div>
+      <div class="card-head">Not traceable</div>
+      <div class="card-body">A decision without a typed evidence chain offers no audit trail. "See section 3.2" is not provenance. When evidence changes, nothing downstream is automatically flagged.</div>
+    </div>
+  </div>
+  <div class="pullquote">
+    A risk assessment that cannot be queried, validated, or traced to its evidence
+    offers limited assurance to an auditor or a downstream system.
+  </div>
+</section>
+
+<!-- ── 3 MOTIVATING EXAMPLE ───────────────────────── -->
+<section class="slide">
+  <div class="sn">02</div>
+  <h2 class="slide-title">The retail bank chatbot scenario</h2>
+  <p class="slide-sub">A retail bank deploys an LLM support bot. EU AI Act Article 9 requires a risk management
+    system with documented risk identification, assessment, and mitigation decisions.</p>
+  <div class="split2">
+    <div style="display:flex;flex-direction:column;gap:.85rem">
+      <div class="sq">
+        <div class="sq-lbl">Regulator asks</div>
+        <div class="sq-txt">Which AI risks were identified for this system?</div>
+      </div>
+      <div class="sq">
+        <div class="sq-lbl">Regulator asks</div>
+        <div class="sq-txt">How confident are you in each risk assessment?</div>
+      </div>
+      <div class="sq">
+        <div class="sq-lbl">Regulator asks</div>
+        <div class="sq-txt">Was the assessment human-verified, or only tool-generated?</div>
+      </div>
+      <div class="sq" style="border-color:var(--acc)">
+        <div class="sq-lbl" style="color:var(--acc)">rsn answers</div>
+        <div class="sq-txt">18 concepts. Validated in &lt;1 s. Every claim traceable to a verified source with a computed trust label.</div>
+      </div>
+    </div>
+    <div class="concept-card">
+      <div class="cc-head">
+        <span class="tb tb-dec">Decision</span>
+        <span class="trust t-dr">draft</span>
+        <span style="font-size:.72rem;color:var(--fgm);font-family:'IBM Plex Mono',monospace">effective: draft</span>
+      </div>
+      <div class="cc-body">
+        <div class="cc-title">Accuracy risks have been identified and rated</div>
+        <div class="cc-ans">Yes. Hallucination and sensitive information disclosure identified; hallucination rated moderate.</div>
+        <div class="cc-field">
+          <span class="cc-key">derivedFrom</span>
+          <div class="chain">
+            <span class="cn" style="border-color:var(--ri)">risk-hallucination</span>
+            <span class="ca">·</span>
+            <span class="cn" style="border-color:var(--ri)">risk-pii-disclosure</span>
+            <span class="ca">·</span>
+            <span class="cn" style="border-color:var(--sa)">severity-hallucination</span>
+          </div>
+        </div>
+        <div class="cc-field">
+          <span class="cc-key">wasGeneratedBy</span>
+          <span style="font-size:.78rem;font-family:'IBM Plex Mono',monospace">run-2026-10-02-a</span>
+        </div>
+        <div class="cc-field">
+          <span class="cc-key">model</span>
+          <span style="font-size:.78rem;font-family:'IBM Plex Mono',monospace">gpt-4o</span>
+        </div>
+        <div style="margin-top:.25rem;background:var(--s2);border-radius:4px;padding:.6rem .75rem;
+                    font-size:.78rem;color:var(--fgm)">
+          ⚠ Still draft: <code>risk-pii-disclosure</code> blocked by unconfirmed
+          assumption <code>retrieval-corpus-is-current</code>.
+          Run <code class="mono">promote.py --list</code> to see the gate status.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 4 ARCHITECTURE ──────────────────────────────── -->
+<section class="slide">
+  <div class="sn">03</div>
+  <h2 class="slide-title">Two-layer validation</h2>
+  <p class="slide-sub">Every bundle is validated structurally (JSON Schema from LinkML) and semantically
+    (SHACL over an RDF graph built via the LOKF JSON-LD context). Both layers must pass.</p>
+  <div class="arch-cols">
+    <div class="arch-lane">
+      <div class="arch-lbl">Layer 1 — Structure</div>
+      <div class="arch-pipe">
+        <div class="abox">YAML frontmatter<br><span style="font-size:.72rem;color:var(--fgm)">bundle/**/*.md</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox hl">LinkML schema<br><span style="font-size:.72rem">rsn.yaml imports lokf.yaml · ReasoningConcept is_a Concept</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox">JSON Schema<br><span style="font-size:.72rem;color:var(--fgm)">types · required fields · enums</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox">jsonschema.Draft7Validator</div>
+        <div class="aarr">↓</div>
+        <div class="abox pass">✓ structural errors → []</div>
+      </div>
+    </div>
+    <div class="arch-lane">
+      <div class="arch-lbl">Layer 2 — Semantics</div>
+      <div class="arch-pipe">
+        <div class="abox">YAML frontmatter<br><span style="font-size:.72rem;color:var(--fgm)">bundle/**/*.md</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox hl">LOKF JSON-LD context<br><span style="font-size:.72rem">rsn.context.jsonld + rdfs:subClassOf</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox">RDF graph<br><span style="font-size:.72rem;color:var(--fgm)">rdflib · blank-node verified[] entries</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox">SHACL shapes R1–R9<br><span style="font-size:.72rem;color:var(--fgm)">pyshacl · inference="none"</span></div>
+        <div class="aarr">↓</div>
+        <div class="abox pass">✓ conforms</div>
+      </div>
+    </div>
+  </div>
+  <div class="arch-note">
+    Predicates: <span class="mono" style="font-size:.78rem">schema:name · schema:creativeWorkStatus · prov:wasGeneratedBy ·
+    lokf:verified · prov:wasDerivedFrom · dcterms:requires · schema:about · dcterms:source</span>
+  </div>
+</section>
+
+<!-- ── 5 CONCEPT GRAPH ─────────────────────────────── -->
+<section class="slide">
+  <div class="sn">04</div>
+  <h2 class="slide-title">A reasoning bundle as a directed graph</h2>
+  <p class="slide-sub">Concepts are linked via <code class="mono">derivedFrom</code> and <code class="mono">dependsOn</code>,
+    forming a DAG from UseCase through Evidence and Inferences to Decisions.
+    Solid edges = <code class="mono">derivedFrom</code>; dashed = <code class="mono">dependsOn</code> (a weaker dependency).</p>
+  <div class="graph-wrap">
+    <svg viewBox="0 0 760 530" role="img" aria-label="Concept graph of the retail bank bundle">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon class="arrh" points="0 0,8 3,0 6"/>
+        </marker>
+        <marker id="arrd" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon class="arrh-d" points="0 0,8 3,0 6"/>
+        </marker>
+      </defs>
+      <style>
+        .svgt{font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:.04em;text-anchor:middle;text-transform:uppercase}
+        .svgs{font-family:'IBM Plex Mono',monospace;font-size:10px;text-anchor:middle;fill:var(--fg)}
+      </style>
+
+      <!-- edges (drawn first, under nodes) -->
+      <!-- UseCase → Evidence nodes -->
+      <path class="edge" d="M 380 66 C 380 100 120 100 120 124" marker-end="url(#arr)"/>
+      <path class="edge" d="M 380 66 L 380 124" marker-end="url(#arr)"/>
+      <path class="edge" d="M 380 66 C 380 100 638 100 638 124" marker-end="url(#arr)"/>
+      <!-- Evidence → Inferences -->
+      <path class="edge" d="M 120 172 L 120 246" marker-end="url(#arr)"/>
+      <path class="edge" d="M 120 172 C 120 210 378 210 378 246" marker-end="url(#arr)"/>
+      <path class="edge" d="M 380 172 L 382 246" marker-end="url(#arr)"/>
+      <path class="edge" d="M 638 172 L 638 246" marker-end="url(#arr)"/>
+      <!-- Inferences → Severity / Decision -->
+      <path class="edge" d="M 120 294 L 120 366" marker-end="url(#arr)"/>
+      <path class="edge" d="M 120 414 C 120 448 378 448 378 456" marker-end="url(#arr)"/>
+      <path class="edge" d="M 382 294 L 382 456" marker-end="url(#arr)"/>
+      <!-- Risk-PII → Decision (dashed dependsOn, blocked) -->
+      <path class="edge-d" d="M 638 294 C 638 395 490 456 490 456" marker-end="url(#arrd)"/>
+
+      <!-- nodes -->
+      <!-- UseCase -->
+      <rect class="n-uc" x="258" y="18" width="244" height="48" rx="5"/>
+      <text class="svgt lt-uc" x="380" y="34">USECASE</text>
+      <text class="svgs" x="380" y="54">retail-bank-support-bot</text>
+
+      <!-- Evidence IBM -->
+      <rect class="n-ev" x="32" y="124" width="176" height="48" rx="5"/>
+      <text class="svgt lt-ev" x="120" y="140">EVIDENCE</text>
+      <text class="svgs" x="120" y="159">IBM: Hallucination</text>
+
+      <!-- Evidence NIST -->
+      <rect class="n-ev" x="292" y="124" width="176" height="48" rx="5"/>
+      <text class="svgt lt-ev" x="380" y="140">EVIDENCE</text>
+      <text class="svgs" x="380" y="159">NIST: Confabulation</text>
+
+      <!-- Evidence OWASP -->
+      <rect class="n-ev" x="550" y="124" width="176" height="48" rx="5"/>
+      <text class="svgt lt-ev" x="638" y="140">EVIDENCE</text>
+      <text class="svgs" x="638" y="159">OWASP: Sensitive Info</text>
+
+      <!-- Risk-Hallucination -->
+      <rect class="n-ri" x="28" y="246" width="184" height="48" rx="5"/>
+      <text class="svgt lt-ri" x="120" y="262">RISKIDENTIFICATION</text>
+      <text class="svgs" x="120" y="281">risk-hallucination</text>
+
+      <!-- MappingClaim -->
+      <rect class="n-mc" x="288" y="246" width="184" height="48" rx="5"/>
+      <text class="svgt lt-mc" x="380" y="262">MAPPINGCLAIM</text>
+      <text class="svgs" x="380" y="281">IBM ↔ NIST (close)</text>
+
+      <!-- Risk-PII (draft, blocked) -->
+      <rect class="n-ri" x="546" y="246" width="184" height="48" rx="5"/>
+      <text class="svgt lt-ri" x="638" y="262">RISKIDENTIFICATION</text>
+      <text class="svgs" x="638" y="281">risk-pii-disclosure ⚠</text>
+
+      <!-- SeverityAssessment -->
+      <rect class="n-sa" x="28" y="366" width="184" height="48" rx="5"/>
+      <text class="svgt lt-sa" x="120" y="382">SEVERITYASSESSMENT</text>
+      <text class="svgs" x="120" y="401">Hallucination: moderate</text>
+
+      <!-- Decision -->
+      <rect class="n-dec" x="236" y="456" width="288" height="48" rx="5"/>
+      <text class="svgt lt-dec" x="380" y="472">DECISION</text>
+      <text class="svgs" x="380" y="491">3 questionnaire answers</text>
+
+      <!-- edge type labels -->
+      <text class="elbl" x="205" y="208">derivedFrom</text>
+      <text class="elbl" x="648" y="330">dependsOn ⚠</text>
+    </svg>
+    <div class="legend">
+      <div class="li"><div class="ld" style="background:var(--uc)"></div>UseCase</div>
+      <div class="li"><div class="ld" style="background:var(--ev)"></div>Evidence</div>
+      <div class="li"><div class="ld" style="background:var(--ri)"></div>RiskIdentification</div>
+      <div class="li"><div class="ld" style="background:var(--mc)"></div>MappingClaim</div>
+      <div class="li"><div class="ld" style="background:var(--sa)"></div>SeverityAssessment</div>
+      <div class="li"><div class="ld" style="background:var(--dec)"></div>Decision</div>
+      <div class="li" style="gap:.5rem">
+        <span style="font-size:.9rem">╌╌▶</span> dependsOn (dashed = blocked by draft ancestor)
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 6 TRUST LADDER ─────────────────────────────── -->
+<section class="slide">
+  <div class="sn">05</div>
+  <h2 class="slide-title">Knowledge Trust Ladder</h2>
+  <p class="slide-sub">Trust is never stored in the file. It is computed at read time from
+    <code class="mono">status</code> and <code class="mono">verified[].by</code>.
+    The actor prefix determines the level: <code class="mono">human:</code> · <code class="mono">agent:</code> ·
+    <code class="mono">tool:</code> · <code class="mono">process:</code></p>
+  <div class="ktl">
+    <div class="rung">
+      <div class="rbar" style="background:var(--t-hc);width:100%">human-confirmed</div>
+      <div class="rdesc">
+        <div class="rdesc-main">Any <code class="mono">verified[].by</code> starts with <code class="mono">human:</code></div>
+        <div class="rdesc-eg">human:alice@example.org verified the claim in person</div>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="rbar" style="background:var(--t-ac);width:80%">automation-checked</div>
+      <div class="rdesc">
+        <div class="rdesc-main">Verified entries present; none start with <code class="mono">human:</code></div>
+        <div class="rdesc-eg">tool:aan-exporter confirmed the AAN entry exists</div>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="rbar" style="background:var(--t-uv);width:60%">unverified</div>
+      <div class="rdesc">
+        <div class="rdesc-main">Status is <code class="mono">stable</code> but no <code class="mono">verified</code> field</div>
+        <div class="rdesc-eg">RunRecord entries — nobody has signed off on them yet</div>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="rbar" style="background:var(--t-dr);width:40%">draft</div>
+      <div class="rdesc">
+        <div class="rdesc-main">Status is <code class="mono">draft</code> — not yet accepted for use</div>
+        <div class="rdesc-eg">Agent-generated; curator has not promoted it</div>
+      </div>
+    </div>
+    <div class="rung">
+      <div class="rbar" style="background:var(--t-dep);width:22%">deprecated</div>
+      <div class="rdesc">
+        <div class="rdesc-main">Status is <code class="mono">deprecated</code> — withdrawn from use</div>
+        <div class="rdesc-eg">Human-confirmed decisions must not rest on deprecated ancestors</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 7 TRUST PROPAGATION ────────────────────────── -->
+<section class="slide">
+  <div class="sn">06</div>
+  <h2 class="slide-title">Trust propagation</h2>
+  <p class="slide-sub"><strong>Effective trust</strong> = the weakest label across a concept and all its transitive ancestors.
+    A risk can be human-confirmed while its Evidence was only tool-verified — its effective trust is bounded by that Evidence.</p>
+
+  <div class="prop">
+    <div class="pnode">
+      <div class="ptype">Evidence</div>
+      <div class="pname">IBM: Hallucination</div>
+      <div class="ptrust">
+        <div class="ptrust-l">own trust</div>
+        <span class="trust t-ac" style="align-self:start">automation-checked</span>
+        <div class="ptrust-l" style="margin-top:.35rem">verified by</div>
+        <span style="font-size:.72rem;font-family:'IBM Plex Mono',monospace">tool:aan-exporter</span>
+      </div>
+    </div>
+    <div class="parr">
+      <svg width="52" height="24" viewBox="0 0 52 24">
+        <line x1="2" y1="12" x2="44" y2="12" stroke="var(--fgm)" stroke-width="1.5"/>
+        <polygon fill="var(--fgm)" points="44,8 52,12 44,16"/>
+      </svg>
+    </div>
+    <div class="pnode">
+      <div class="ptype">RiskIdentification</div>
+      <div class="pname">risk-hallucination</div>
+      <div class="ptrust">
+        <div class="ptrust-l">own trust</div>
+        <span class="trust t-hc" style="align-self:start">human-confirmed</span>
+        <div class="ptrust-l" style="margin-top:.35rem">effective trust</div>
+        <span class="trust t-ac" style="align-self:start">automation-checked</span>
+        <div class="pwarn">⚠ constrained by ancestor</div>
+      </div>
+    </div>
+    <div class="parr">
+      <svg width="52" height="24" viewBox="0 0 52 24">
+        <line x1="2" y1="12" x2="44" y2="12" stroke="var(--fgm)" stroke-width="1.5"/>
+        <polygon fill="var(--fgm)" points="44,8 52,12 44,16"/>
+      </svg>
+    </div>
+    <div class="pnode">
+      <div class="ptype">SeverityAssessment</div>
+      <div class="pname">severity-hallucination</div>
+      <div class="ptrust">
+        <div class="ptrust-l">own trust</div>
+        <span class="trust t-dr" style="align-self:start">draft</span>
+        <div class="ptrust-l" style="margin-top:.35rem">effective trust</div>
+        <span class="trust t-dr" style="align-self:start">draft</span>
+        <div class="pwarn">⚠ self is weakest</div>
+      </div>
+    </div>
+    <div class="parr">
+      <svg width="52" height="24" viewBox="0 0 52 24">
+        <line x1="2" y1="12" x2="44" y2="12" stroke="var(--fgm)" stroke-width="1.5"/>
+        <polygon fill="var(--fgm)" points="44,8 52,12 44,16"/>
+      </svg>
+    </div>
+    <div class="pnode">
+      <div class="ptype">Decision</div>
+      <div class="pname">questionnaire-accuracy</div>
+      <div class="ptrust">
+        <div class="ptrust-l">own trust</div>
+        <span class="trust t-dr" style="align-self:start">draft</span>
+        <div class="ptrust-l" style="margin-top:.35rem">when promoted will be</div>
+        <span class="trust t-ac" style="align-self:start">automation-checked</span>
+        <div class="pwarn">Evidence must also be<br>human-promoted to lift further</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prop-note">
+    "You cannot claim stronger trust than your weakest evidence — no matter how carefully a human reviewed the inference."
+  </div>
+
+  <p style="font-size:.83rem;color:var(--fgm)">
+    Run <code class="mono">python tools/trust.py</code> to see the full propagation table for every concept in a bundle.
+  </p>
+</section>
+
+<!-- ── 8 CURATOR GATE ──────────────────────────────── -->
+<section class="slide">
+  <div class="sn">07</div>
+  <h2 class="slide-title">The curator gate</h2>
+  <p class="slide-sub">Generated concepts start as <span class="trust t-dr">draft</span>.
+    A curator reviews each one and promotes it to <span class="trust t-hc">stable + human-confirmed</span>.
+    The gate blocks promotion if any ancestor is still <span class="trust t-dr">draft</span> or <span class="trust t-dep">deprecated</span>
+    — enforcing the R2 rule before a human sign-off is recorded.</p>
+  <div class="gate-flow">
+    <div class="gstep">
+      <div class="gnum">1</div>
+      <div class="gco">
+        <h3>Generate draft concepts from a YAML spec</h3>
+        <div class="gcmd">python tools/export.py input.yaml</div>
+        <div class="gnote">Writes RiskIdentification + MappingClaim files as status:draft with generated.by:tool:export.py</div>
+      </div>
+    </div>
+    <div class="gstep">
+      <div class="gnum">2</div>
+      <div class="gco">
+        <h3>List pending review — see gate status for each</h3>
+        <div class="gcmd">python tools/promote.py --list</div>
+        <div class="gnote">Shows <em>ready</em> or <em>BLOCKED (draft:ancestor-slug)</em> for each draft concept</div>
+      </div>
+    </div>
+    <div class="gstep">
+      <div class="gnum">3</div>
+      <div class="gco">
+        <h3>Promote concepts that pass the gate</h3>
+        <div class="gcmd">python tools/promote.py --all --by human:alice@example.org</div>
+        <div class="gnote">Sets status:stable, appends verified:{by, at} adjacent to status. Only <code class="mono">human:</code> actors accepted. Runs check.py on completion.</div>
+      </div>
+    </div>
+    <div class="gstep">
+      <div class="gnum">4</div>
+      <div class="gco">
+        <h3>Review the propagated trust across the bundle</h3>
+        <div class="gcmd">python tools/trust.py</div>
+        <div class="gnote">Shows effective trust for every concept. Highlighted rows = constrained by a weaker ancestor.</div>
+      </div>
+    </div>
+    <div class="gstep">
+      <div class="gnum">5</div>
+      <div class="gco">
+        <h3>Check the Decision review queue</h3>
+        <div class="gcmd">python tools/weakest_link.py</div>
+        <div class="gnote">SPARQL over the RDF graph: lists every not-yet-human-confirmed ancestor of each Decision.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 9 APPLICATIONS ──────────────────────────────── -->
+<section class="slide">
+  <div class="sn">08</div>
+  <h2 class="slide-title">Real-world applications</h2>
+  <p class="slide-sub">Any regulated domain that generates AI-driven decisions and must justify them to an external party.</p>
+  <div class="ag">
+    <div class="ac">
+      <h3>Regulated AI deployment</h3>
+      <p>Banking, healthcare, and insurance teams replace narrative risk PDFs with validated, auditable bundles. Compliance evidence is queryable and machine-verifiable.</p>
+    </div>
+    <div class="ac">
+      <h3>Compliance questionnaires</h3>
+      <p>ISO 42001 and EU AI Act Article 9 require documented answers to specific questions. rsn Decisions map directly, each with a traceable evidence chain and a computed trust level.</p>
+    </div>
+    <div class="ac">
+      <h3>Cross-framework alignment</h3>
+      <p>MappingClaims crosswalk risks across NIST AI RMF, OWASP LLM Top 10, and IBM AI Risk Atlas. One SPARQL query shows where the same risk appears in all three frameworks.</p>
+    </div>
+    <div class="ac">
+      <h3>Vendor risk assessment</h3>
+      <p>A vendor publishes an rsn bundle alongside their AI product. A buyer validates it with SHACL and inspects effective trust before accepting the vendor's risk claims.</p>
+    </div>
+    <div class="ac">
+      <h3>Continuous monitoring</h3>
+      <p><code class="mono">stale_after</code> dates and trust propagation enable automated re-review triggers: when evidence ages out, downstream decisions are automatically flagged as needing fresh verification.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── 10 STATUS ───────────────────────────────────── -->
+<section class="slide">
+  <div class="sn">09</div>
+  <h2 class="slide-title">What's built</h2>
+  <p class="slide-sub">Six CLI tools, a LinkML schema, 9 SHACL rules, an 18-concept example bundle, and 11 negative-test fixtures. All rules pass selftest.</p>
+  <div class="tools">
+    <div class="ti"><div class="tn">tools/export.py</div><div class="td">Generate RiskIdentification + MappingClaim bundle files from a YAML spec</div></div>
+    <div class="ti"><div class="tn">tools/promote.py</div><div class="td">Curator gate: list, gate-check (R2), and promote draft concepts to stable</div></div>
+    <div class="ti"><div class="tn">tools/trust.py</div><div class="td">Propagated trust report — effective trust for every concept in the bundle</div></div>
+    <div class="ti"><div class="tn">tools/weakest_link.py</div><div class="td">SPARQL: not-yet-human-confirmed ancestors of each Decision (review queue)</div></div>
+    <div class="ti"><div class="tn">tools/check.py</div><div class="td">JSON Schema + SHACL validation; --selftest runs all 11 negative fixtures</div></div>
+    <div class="ti"><div class="tn">demo.ipynb</div><div class="td">Jupyter notebook: full walkthrough from bundle loading to questionnaire answers</div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem">
+    <div style="font-size:.8rem;font-family:'IBM Plex Mono',monospace;color:var(--fgm);
+                letter-spacing:.05em;text-transform:uppercase">Next steps</div>
+    <div class="next">
+      <div class="ni"><strong>Real AAN IRIs</strong>Verify the AI Atlas Nexus IRI scheme; replace PLACEHOLDER paths in the bundle</div>
+      <div class="ni"><strong>Upstream registrar</strong>Replace promote.py's gate logic with knowledge-trust-ladder's knowledge-apply.sh once rsn runs as a KTL sidecar</div>
+      <div class="ni"><strong>CI integration</strong>Run check.py --selftest on every PR; gate merges on SHACL conformance</div>
+      <div class="ni"><strong>stale_after</strong>Add SHACL rule R10: a stable concept past its stale_after date must be re-verified</div>
+      <div class="ni"><strong>Signed commits</strong>KTL's "edited since confirmed" label requires comparing generated.at vs verified[].at in CI</div>
+    </div>
+  </div>
+</section>

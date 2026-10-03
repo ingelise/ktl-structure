@@ -1,0 +1,181 @@
+id: https://example.org/rsn/schema
+name: rsn
+title: Reasoning schema (spike v0.2)
+description: >-
+  Typed reasoning concepts (use case, assumption, evidence, inferences, decisions)
+  for LOKF-style markdown bundles, referencing AI Atlas Nexus entities by IRI.
+  Trust fields now align with LOKF v0.2 / KTL: status is draft|stable|deprecated;
+  "confirmed by a person" is a computed label derived from verified[].by starting
+  with "human:", not a stored status value.
+license: Apache-2.0
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  rsn: https://example.org/rsn/
+  aan: https://w3id.org/ai-atlas-nexus/
+  prov: http://www.w3.org/ns/prov#
+  dcterms: http://purl.org/dc/terms/
+  schema: http://schema.org/
+  skos: http://www.w3.org/2004/02/skos/core#
+  lokf: https://w3id.org/lokf/
+default_prefix: rsn
+default_range: string
+imports:
+  - linkml:types
+
+enums:
+  TrustStatus:
+    description: >-
+      Lifecycle status per LOKF v0.2. "Confirmed by a person" and "checked by
+      automation" are computed trust labels derived from the verified field, not
+      stored here. Absent status implies stable.
+    permissible_values:
+      draft:      {description: Proposed; not yet accepted.}
+      stable:     {description: Accepted; may have zero or more verification events.}
+      deprecated: {description: Withdrawn; kept for the record.}
+  MatchType:
+    description: Mapping strength; maps one-to-one onto AAN's SKOS mapping slots.
+    permissible_values:
+      exact:   {meaning: skos:exactMatch}
+      close:   {meaning: skos:closeMatch}
+      related: {meaning: skos:relatedMatch}
+      narrow:  {meaning: skos:narrowMatch}
+      broad:   {meaning: skos:broadMatch}
+
+slots:
+  id:
+    identifier: true
+    range: uriorcurie
+    slot_uri: schema:identifier
+  type:
+    designates_type: true
+    range: string
+  title:
+    slot_uri: schema:name
+  description:
+    slot_uri: schema:description
+  status:
+    range: TrustStatus
+    required: true
+  generated:
+    range: Provenance
+    inlined: true
+    required: true
+    slot_uri: prov:wasGeneratedBy
+  verified:
+    description: >-
+      List of verification events. A human: actor makes this concept "human-confirmed";
+      a non-human actor makes it "automation-checked". Absent means unverified.
+      One or more events allowed; MUST be a list (not a bare mapping).
+    range: Provenance
+    multivalued: true
+    inlined: true
+    slot_uri: lokf:verified
+  stale_after:
+    description: Date after which the concept needs re-review.
+    range: date
+    slot_uri: schema:expires
+  by:
+    required: true
+    pattern: '^(human|agent|tool|process):.+'
+    slot_uri: prov:wasAssociatedWith
+  at:
+    range: datetime
+    required: true
+    slot_uri: prov:endedAtTime
+  derivedFrom:
+    range: uriorcurie
+    multivalued: true
+    slot_uri: prov:wasDerivedFrom
+  dependsOn:
+    range: uriorcurie
+    multivalued: true
+    slot_uri: dcterms:requires
+  wasGeneratedBy:
+    description: The RunRecord (prov:Activity) that produced a model-generated draft.
+    range: uriorcurie
+  about:
+    description: IRI of the AAN entity this claim concerns (e.g. a Risk).
+    range: uriorcurie
+  subject:
+    range: uriorcurie
+  object:
+    range: uriorcurie
+  matchType:
+    range: MatchType
+  rationale: {}
+  severity: {}
+  answer: {}
+  source:
+    range: uri
+  aanRef:
+    description: AAN entity this evidence corresponds to.
+    range: uriorcurie
+    multivalued: true
+  model: {}
+  templateId: {}
+  runParameters:
+    description: Execution parameters for this run (renamed from 'parameters' to avoid LOKF collision).
+    slot_uri: rsn:runParameters
+
+classes:
+  Provenance:
+    description: Actor + timestamp pair; used for both generated and verified events.
+    slots: [by, at]
+
+  RunRecord:
+    description: One execution of a model/template. Plays the role of prov:Activity.
+    class_uri: prov:Activity
+    slots: [id, type, title, generated, model, templateId, runParameters]
+    slot_usage:
+      id: {required: true}
+      title: {required: true}
+      model: {required: true}
+      templateId: {required: true}
+
+  ReasoningConcept:
+    abstract: true
+    slots: [id, type, title, description, status, generated, verified, stale_after, derivedFrom, dependsOn]
+    slot_usage:
+      id: {required: true}
+      title: {required: true}
+
+  UseCase:
+    is_a: ReasoningConcept
+  Assumption:
+    is_a: ReasoningConcept
+    description: >-
+      A human judgment; automation cannot be its sole verifier. If verified,
+      at least one verified[].by must start with human:.
+  Evidence:
+    is_a: ReasoningConcept
+    slots: [source, aanRef]
+
+  Inference:
+    is_a: ReasoningConcept
+    abstract: true
+    slots: [wasGeneratedBy, rationale]
+  RiskIdentification:
+    is_a: Inference
+    slots: [about]
+    slot_usage:
+      about: {required: true}
+  MappingClaim:
+    is_a: Inference
+    description: Reified SKOS link between two AAN entities, with rationale and trust.
+    slots: [subject, object, matchType]
+    slot_usage:
+      subject: {required: true}
+      object: {required: true}
+      matchType: {required: true}
+      rationale: {required: true}
+  SeverityAssessment:
+    is_a: Inference
+    slots: [about, severity]
+    slot_usage:
+      about: {required: true}
+      severity: {required: true}
+
+  Decision:
+    is_a: ReasoningConcept
+    slots: [wasGeneratedBy, answer]

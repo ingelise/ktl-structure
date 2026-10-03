@@ -1,0 +1,124 @@
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix rsn:     <https://example.org/rsn/> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix schema:  <http://schema.org/> .
+@prefix lokf:    <https://w3id.org/lokf/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/rsn/shapes> a owl:Ontology ;
+  sh:declare [ sh:prefix "rsn" ;     sh:namespace "https://example.org/rsn/"^^xsd:anyURI ] ,
+             [ sh:prefix "prov" ;    sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+             [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+             [ sh:prefix "schema" ;  sh:namespace "http://schema.org/"^^xsd:anyURI ] ,
+             [ sh:prefix "lokf" ;    sh:namespace "https://w3id.org/lokf/"^^xsd:anyURI ] ,
+             [ sh:prefix "rdfs" ;    sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] .
+
+# ---- Common to every reasoning concept ---------------------------------
+rsn:ConceptShape a sh:NodeShape ;
+  sh:targetClass rsn:ReasoningConcept ;   # subclass triples added by check.py
+  sh:property [ sh:path schema:name ; sh:minCount 1 ] ;
+  sh:property [ sh:path schema:creativeWorkStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                sh:in ( "draft" "stable" "deprecated" ) ] ;
+  sh:property [ sh:path ( prov:wasGeneratedBy prov:wasAssociatedWith ) ; sh:minCount 1 ;
+                sh:pattern "^(human|agent|tool|process):.+" ] ;
+
+  # R1: every verified[].by must match the actor pattern
+  sh:sparql [ a sh:SPARQLConstraint ;
+    sh:prefixes <https://example.org/rsn/shapes> ;
+    sh:message "R1: verifiedBy value {?b} on {$this} does not match ^(human|agent|tool|process):.+" ;
+    sh:select """
+      SELECT $this ?b WHERE {
+        $this lokf:verified/prov:wasAssociatedWith ?b .
+        FILTER(!REGEX(STR(?b), "^(human|agent|tool|process):.+"))
+      }""" ] ;
+
+  # R2: a human-verified concept must not rest on a draft or deprecated ancestor
+  sh:sparql [ a sh:SPARQLConstraint ;
+    sh:prefixes <https://example.org/rsn/shapes> ;
+    sh:message "R2: human-verified concept {$this} rests on {?anc}, which is {?s}" ;
+    sh:select """
+      SELECT $this ?anc ?s WHERE {
+        $this lokf:verified/prov:wasAssociatedWith ?vb . FILTER(STRSTARTS(STR(?vb), "human:"))
+        $this (prov:wasDerivedFrom|dcterms:requires)+ ?anc .
+        ?anc schema:creativeWorkStatus ?s .
+        FILTER(?s IN ("draft", "deprecated"))
+      }""" ] ;
+
+  # R3: agent-generated Inference/Decision must name its RunRecord
+  sh:sparql [ a sh:SPARQLConstraint ;
+    sh:prefixes <https://example.org/rsn/shapes> ;
+    sh:message "R3: agent-generated {$this} has no wasGeneratedBy RunRecord" ;
+    sh:select """
+      SELECT $this WHERE {
+        $this a/rdfs:subClassOf* ?c .
+        FILTER(?c IN (rsn:Inference, rsn:Decision))
+        $this prov:wasGeneratedBy/prov:wasAssociatedWith ?by . FILTER(STRSTARTS(STR(?by), "agent:"))
+        FILTER NOT EXISTS { $this rsn:wasGeneratedBy ?run }
+      }""" ] .
+
+# ---- Assumptions: automation cannot be the sole verifier ---------------
+rsn:AssumptionShape a sh:NodeShape ;
+  sh:targetClass rsn:Assumption ;
+  sh:property [ sh:path schema:creativeWorkStatus ;
+                sh:in ( "draft" "stable" "deprecated" ) ] ;
+  # R4: if an Assumption has any verifier, at least one must be human:
+  sh:sparql [ a sh:SPARQLConstraint ;
+    sh:prefixes <https://example.org/rsn/shapes> ;
+    sh:message "R4: Assumption {$this} has only automation verifiers; automation cannot verify a judgment" ;
+    sh:select """
+      SELECT $this WHERE {
+        $this a rsn:Assumption .
+        $this lokf:verified/prov:wasAssociatedWith ?any .
+        FILTER NOT EXISTS { $this lokf:verified/prov:wasAssociatedWith ?hb . FILTER(STRSTARTS(STR(?hb), "human:")) }
+      }""" ] .
+
+# ---- Evidence must point somewhere --------------------------------------
+rsn:EvidenceShape a sh:NodeShape ;
+  sh:targetClass rsn:Evidence ;
+  sh:message "R5: Evidence needs a source URL or an aanRef" ;
+  sh:or ( [ sh:property [ sh:path dcterms:source ; sh:minCount 1 ] ]
+          [ sh:property [ sh:path rsn:aanRef    ; sh:minCount 1 ] ] ) .
+
+# ---- Inferences cite evidence ------------------------------------------
+# sh:targetClass rsn:Inference catches all concrete subclasses through the
+# rdfs:subClassOf triples injected by check.py, so new Inference types are
+# automatically covered without editing this shape.
+rsn:InferenceShape a sh:NodeShape ;
+  sh:targetClass rsn:Inference ;
+  sh:property [ sh:path prov:wasDerivedFrom ;
+                sh:qualifiedValueShape [ sh:class rsn:Evidence ] ;
+                sh:qualifiedMinCount 1 ;
+                sh:message "R6: an Inference must derive from at least one Evidence" ] .
+
+rsn:RiskIdentificationShape a sh:NodeShape ;
+  sh:targetClass rsn:RiskIdentification , rsn:SeverityAssessment ;
+  sh:property [ sh:path schema:about ; sh:minCount 1 ; sh:nodeKind sh:IRI ;
+                sh:pattern "^https://w3id.org/ai-atlas-nexus/" ;
+                sh:message "R7: 'about' must be an AAN IRI" ] .
+
+rsn:MappingClaimShape a sh:NodeShape ;
+  sh:targetClass rsn:MappingClaim ;
+  sh:property [ sh:path rsn:subject ; sh:minCount 1 ; sh:maxCount 1 ; sh:disjoint rsn:object ;
+                sh:message "R8: a mapping cannot link an entity to itself" ] ;
+  sh:property [ sh:path rsn:object ; sh:minCount 1 ; sh:maxCount 1 ] ;
+  sh:property [ sh:path rsn:matchType ; sh:minCount 1 ;
+                sh:in ( "exact" "close" "related" "narrow" "broad" ) ] ;
+  sh:property [ sh:path rsn:rationale ; sh:minCount 1 ] .
+
+# ---- Decisions rest on inferences ---------------------------------------
+rsn:DecisionShape a sh:NodeShape ;
+  sh:targetClass rsn:Decision ;
+  sh:property [ sh:path prov:wasDerivedFrom ;
+                sh:qualifiedValueShape [ sh:class rsn:Inference ] ;
+                sh:qualifiedMinCount 1 ;
+                sh:message "R9: a Decision must derive from at least one Inference" ] .
+
+# ---- Runs ---------------------------------------------------------------
+rsn:RunShape a sh:NodeShape ;
+  sh:targetClass rsn:RunRecord ;
+  sh:property [ sh:path rsn:model ; sh:minCount 1 ] ;
+  sh:property [ sh:path rsn:templateId ; sh:minCount 1 ] .

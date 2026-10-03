@@ -1,0 +1,135 @@
+id: https://example.org/rsn/schema
+name: rsn
+title: Reasoning schema (spike v0.2)
+description: >-
+  Typed reasoning concepts for LOKF-style bundles, referencing AI Atlas Nexus entities by IRI.
+  Trust labels (confirmed/automation-checked) are computed from verified[].by — not stored.
+license: Apache-2.0
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  rsn: https://example.org/rsn/
+  aan: https://w3id.org/ai-atlas-nexus/
+  prov: http://www.w3.org/ns/prov#
+  dcterms: http://purl.org/dc/terms/
+  schema: http://schema.org/
+  skos: http://www.w3.org/2004/02/skos/core#
+  lokf: https://w3id.org/lokf/
+default_prefix: rsn
+default_range: string
+imports:
+  - linkml:types
+  - lokf
+
+enums:
+  MatchType:
+    description: Mapping strength; maps one-to-one onto AAN's SKOS mapping slots.
+    permissible_values:
+      exact:   {meaning: skos:exactMatch}
+      close:   {meaning: skos:closeMatch}
+      related: {meaning: skos:relatedMatch}
+      narrow:  {meaning: skos:narrowMatch}
+      broad:   {meaning: skos:broadMatch}
+
+slots:
+  # Override lokf's 'by': rsn bundles use agent: and tool: prefixes, which lokf's pattern rejects
+  by:
+    required: true
+    pattern: '^(human|agent|tool|process):.+'
+    slot_uri: prov:wasAssociatedWith
+  # Override lokf's 'at' to add required: true
+  at:
+    range: datetime
+    required: true
+    slot_uri: prov:endedAtTime
+  # Override lokf's 'source' (range: Concept) — rsn Evidence uses a plain URL
+  source:
+    range: uri
+  # Override lokf's 'about' (range: Concept, multivalued) — rsn uses a single IRI reference
+  about:
+    description: IRI of the AAN entity this claim concerns (e.g. a Risk).
+    range: uriorcurie
+  wasGeneratedBy:
+    description: The RunRecord (prov:Activity) that produced a model-generated draft.
+    range: uriorcurie
+  subject:
+    range: uriorcurie
+  object:
+    range: uriorcurie
+  matchType:
+    range: MatchType
+  rationale: {}
+  severity: {}
+  answer: {}
+  aanRef:
+    description: AAN entity this evidence corresponds to.
+    range: uriorcurie
+    multivalued: true
+  model: {}
+  templateId: {}
+  runParameters:
+    description: Execution parameters for this run (renamed from 'parameters' to avoid LOKF collision).
+    slot_uri: rsn:runParameters
+
+classes:
+  RunRecord:
+    description: One execution of a model/template. Plays the role of prov:Activity.
+    class_uri: prov:Activity
+    slots: [id, type, title, generated, model, templateId, runParameters]
+    slot_usage:
+      id: {required: true}
+      title: {required: true}
+      model: {required: true}
+      templateId: {required: true}
+
+  ReasoningConcept:
+    is_a: Concept
+    abstract: true
+    slot_usage:
+      id: {required: true}
+      title: {required: true}
+      generated: {required: true}
+      derivedFrom:
+        range: uriorcurie
+      dependsOn:
+        range: uriorcurie
+
+  UseCase:
+    is_a: ReasoningConcept
+  Assumption:
+    is_a: ReasoningConcept
+    description: >-
+      A human judgment; automation cannot be its sole verifier. If verified,
+      at least one verified[].by must start with human:.
+  Evidence:
+    is_a: ReasoningConcept
+    slots: [source, aanRef]
+
+  Inference:
+    is_a: ReasoningConcept
+    abstract: true
+    slots: [wasGeneratedBy, rationale]
+  RiskIdentification:
+    is_a: Inference
+    slots: [about]
+    slot_usage:
+      about: {required: true}
+  MappingClaim:
+    is_a: Inference
+    description: Reified SKOS link between two AAN entities, with rationale and trust.
+    slots: [subject, object, matchType]
+    slot_usage:
+      subject: {required: true}
+      object: {required: true}
+      matchType: {required: true}
+      rationale: {required: true}
+  SeverityAssessment:
+    is_a: Inference
+    slots: [about, severity]
+    slot_usage:
+      about: {required: true}
+      severity: {required: true}
+
+  Decision:
+    is_a: ReasoningConcept
+    slots: [wasGeneratedBy, answer]
