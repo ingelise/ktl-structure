@@ -12,14 +12,59 @@ shapes/rsn.shacl.ttl     SHACL rules R1-R9
 bundle/                  example bundle: retail-bank support bot
 tests/negative/          one deliberately broken concept per rule (filename prefix = rule)
 tools/check.py           structure (JSON Schema from LinkML) + meaning (SHACL); --selftest
+tools/build.py           incremental bundle construction: scenario → full DAG in 5 steps
+tools/generate.py        structured generation: LLM → schema-conformant draft via instructor
 tools/export.py          generate RiskIdentification + MappingClaim files from a YAML spec
 tools/promote.py         curator gate: list, gate-check, and promote draft concepts
 tools/trust.py           propagated trust report for every concept in the bundle
 tools/weakest_link.py    unconfirmed ancestors of each Decision (curator review queue)
 ```
 
-Run: `pip install linkml pyshacl rdflib pyyaml jsonschema linkml-runtime`, then
+Run: `pip install linkml pyshacl rdflib pyyaml jsonschema linkml-runtime instructor anthropic`, then
 `python tools/check.py bundle`, `python tools/check.py --selftest`, `python tools/weakest_link.py`.
+
+`tools/build.py` and `tools/generate.py` call the Anthropic API. Set `ANTHROPIC_AUTH_TOKEN` (or `ANTHROPIC_API_KEY`) before use; set `ANTHROPIC_BASE_URL` to override the endpoint (e.g. a claude.ai proxy).
+
+### Incremental bundle construction
+
+`tools/build.py` builds a complete reasoning DAG from a single natural-language scenario description, running five LLM steps in sequence. Each step receives the working graph produced by the previous steps as context, so `derivedFrom` links are inferred by the model rather than hard-wired. The bundle is the model's working memory, not a report generated at the end.
+
+```
+python tools/build.py --scenario "We are deploying a customer-facing LLM chatbot in retail banking to answer policy questions"
+python tools/build.py --scenario "..." --question "Have accuracy risks been identified and rated?"
+python tools/build.py --scenario "..." --dry-run
+```
+
+Steps in order:
+
+| Step | Type | Grounds on |
+|---|---|---|
+| 1 | UseCase | scenario description |
+| 2 | Evidence (1–3) | UseCase context |
+| 3 | RiskIdentification (1–3) | Evidence IRIs |
+| 4 | SeverityAssessment | Risk IRI + Evidence IRIs (R6) |
+| 5 | Decision | Risk + Severity IRIs |
+
+`check.py` validates the full bundle after every write. A SHACL or schema error in an early step stops the build immediately. `--dry-run` runs all LLM steps and prints the dependency graph without writing any files. The generated RunRecord captures the model ID, template, and timestamp for the whole session.
+
+After the build, the full chain appears in `promote.py --list`, the trust report, and the weakest-link review queue.
+
+### Generator
+
+`tools/generate.py` uses constrained structured generation (instructor + Anthropic) to produce schema-conformant concept drafts directly from a natural-language prompt. The model's output is validated by Pydantic before being written, ensuring the frontmatter conforms to rsn.yaml before `check.py` runs. All generated files are `status: draft` with `generated.by: agent:<model-id>`.
+
+```
+python tools/generate.py --type RiskIdentification --prompt "The support bot may disclose account details via prompt injection"
+python tools/generate.py --type Evidence --prompt "OWASP LLM Top 10 documents prompt injection as the primary risk"
+python tools/generate.py --type Assumption --prompt "Users will not attempt adversarial inputs in the pilot deployment"
+python tools/generate.py --type RiskIdentification --prompt "..." --dry-run
+python tools/generate.py --type RiskIdentification --prompt "..." \
+    --from https://example.org/rsn/evidence/owasp-sensitive-info-disclosure
+```
+
+`--from <IRI>` (repeatable) loads an existing bundle concept as derivedFrom context: its frontmatter is included in the prompt and its IRI is set as `derivedFrom` in the output. `--dry-run` prints the would-be files without calling the API or writing anything. `--model <id>` overrides the default (`claude-haiku-4-5-20251001`).
+
+After generation, the draft appears in the curator queue (`promote.py --list`) and the trust report (`trust.py`).
 
 ### Exporter
 

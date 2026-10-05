@@ -601,9 +601,13 @@ h1,h2,h3{font-family:'IBM Plex Mono',monospace;line-height:1.2;text-wrap:balance
     <div class="gstep">
       <div class="gnum">1</div>
       <div class="gco">
-        <h3>Generate draft concepts from a YAML spec</h3>
-        <div class="gcmd">python tools/export.py input.yaml</div>
-        <div class="gnote">Writes RiskIdentification + MappingClaim files as status:draft with generated.by:tool:export.py</div>
+        <h3>Generate draft concepts — three entry points</h3>
+        <div class="gcmd">python tools/build.py --scenario "..." [--question "..."]</div>
+        <div class="gnote">Full DAG in 5 LLM steps: UseCase → Evidence → Risk → Severity → Decision. Each step grounds on the previous.</div>
+        <div class="gcmd" style="margin-top:.4rem">python tools/generate.py --type RiskIdentification --prompt "..." [--from &lt;IRI&gt;]</div>
+        <div class="gnote">Single schema-conformant node via constrained generation (instructor + Pydantic).</div>
+        <div class="gcmd" style="margin-top:.4rem">python tools/export.py input.yaml</div>
+        <div class="gnote">Batch-generate RiskIdentification + MappingClaim from a structured YAML spec.</div>
       </div>
     </div>
     <div class="gstep">
@@ -674,8 +678,10 @@ h1,h2,h3{font-family:'IBM Plex Mono',monospace;line-height:1.2;text-wrap:balance
 <section class="slide">
   <div class="sn">09</div>
   <h2 class="slide-title">What's built</h2>
-  <p class="slide-sub">Six CLI tools, a LinkML schema, 9 SHACL rules, an 18-concept example bundle, and 11 negative-test fixtures. All rules pass selftest.</p>
+  <p class="slide-sub">Eight CLI tools, a LinkML schema, 9 SHACL rules, an 18-concept example bundle, and 11 negative-test fixtures. All rules pass selftest.</p>
   <div class="tools">
+    <div class="ti"><div class="tn">tools/build.py</div><div class="td">Incremental DAG from a scenario description: UseCase → Evidence → Risk → Severity → Decision in 5 LLM steps</div></div>
+    <div class="ti"><div class="tn">tools/generate.py</div><div class="td">Schema-conformant single draft via constrained generation (instructor + Pydantic); validates before write</div></div>
     <div class="ti"><div class="tn">tools/export.py</div><div class="td">Generate RiskIdentification + MappingClaim bundle files from a YAML spec</div></div>
     <div class="ti"><div class="tn">tools/promote.py</div><div class="td">Curator gate: list, gate-check (R2), and promote draft concepts to stable</div></div>
     <div class="ti"><div class="tn">tools/trust.py</div><div class="td">Propagated trust report — effective trust for every concept in the bundle</div></div>
