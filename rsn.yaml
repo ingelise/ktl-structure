@@ -66,7 +66,7 @@ slots:
     description: >-
       List of verification events. A human: actor makes this concept "human-confirmed";
       a non-human actor makes it "automation-checked". Absent means unverified.
-      One or more events allowed; MUST be a list (not a bare mapping).
+      One or more events allowed; MUST be a list (not just the mapping).
     range: Provenance
     multivalued: true
     inlined: true
